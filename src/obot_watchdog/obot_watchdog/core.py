@@ -207,6 +207,8 @@ class Core:
         signature = (errors, diag['disarm_reason'], diag['axis_state'])
         can_state = self._snap.can_state
         if can_state and can_state != 'ERROR-ACTIVE':
+            if status.phase == State.RECOVERING:
+                status.verify_after = self._now
             issue = f'CAN link is {can_state}'
             if status.reported_issue != issue:
                 self._record('communication_fault', tel, reason=issue)
@@ -221,6 +223,8 @@ class Core:
                 and status.reported_issue.startswith('CAN link is ')):
             status.reported_issue = None
         if not fresh:
+            if status.phase == State.RECOVERING:
+                status.verify_after = self._now
             issue = 'heartbeat missing or stale'
             if status.reported_issue != issue:
                 self._record('communication_fault', tel, reason=issue)
@@ -257,6 +261,18 @@ class Core:
             return
 
         if closed_loop and status.phase == State.RECOVERING:
+            if (can_state == 'ERROR-ACTIVE'
+                    and self._fresh(self._snap.can_time)
+                    and self._snap.can_time > status.verify_after
+                    and tel.hb_time > status.verify_after
+                    and self._fresh(tel.ge_time)
+                    and tel.ge_time > status.verify_after):
+                self._record(
+                    'recovery_result', tel, result='SUCCESS',
+                    attempts=status.attempts,
+                    detail='controller returned to closed-loop before request')
+                self._notify(INFO, tel, 'recovered; closed-loop verified')
+                self._controllers[tel.name] = _ControllerRecovery()
             return
 
         if not closed_loop and status.phase == State.PERSISTENT:
@@ -306,7 +322,6 @@ class Core:
                 self._retry_or_persist(tel, status, 'verification timed out')
             return
 
-
     def _begin_fault(self, tel, status, errors, signature, retry=False):
         if not retry:
             status.signature = signature
@@ -355,6 +370,7 @@ class Core:
 
         status.attempts += 1
         status.phase_time = self._now
+        status.verify_after = self._now
         status.signature = signature
         status.phase = State.RECOVERING
         self._record(

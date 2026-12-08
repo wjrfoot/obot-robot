@@ -24,6 +24,25 @@ If a second right-side diagnostic arrives while one is still queued, the outstan
 
 CAN link errors, missing/stale heartbeats, and missing `Get_Error` replies are reported as communication faults. Mutating CAN commands are not issued while the observed CAN link is not `ERROR-ACTIVE`.
 
+### Recovery interrupted during the command gap
+
+A CAN fault can interrupt recovery after `Clear_Errors` but before the
+closed-loop request. Previously, if the controller returned to closed loop
+while recovery was paused, the `RECOVERING` branch returned without
+completing verification or issuing the next request. The state could remain
+`RECOVERING` indefinitely, even after communication and operation returned.
+This mechanism reproduces the December 7, 2026 startup sequence; the journal
+records the attempts and CAN warning but does not independently record every
+later controller transition.
+
+The watchdog now completes that interrupted recovery only after a fresh
+`ERROR-ACTIVE` CAN observation and fresh heartbeat and `Get_Error` data
+newer than the attempt and any intervening CAN or heartbeat fault. The
+controller must be in closed loop with no heartbeat, active, or disarm errors.
+It logs and notifies the verified success without sending a redundant
+closed-loop command. Ordinary command-driven verification, retry limits, and
+fault handling remain unchanged.
+
 ## Diagnostic ROS topics
 
 The watchdog publishes a compact health status and individual bus-voltage measurements.
@@ -50,6 +69,11 @@ A persistent fault takes precedence over the other classifications. Loss of CAN 
 Bus voltage is published independently for each controller. When voltage telemetry is stale or unavailable, the corresponding `Float32` value is NaN. Consumers should check for NaN rather than treating it as a zero-voltage reading.
 
 These topics provide diagnostic information for monitoring tools and operator displays. They do not control robot motion.
+The watchdog deliberately does not publish `/watchdog_lock`. The current
+robot's OBot-2 `twist_mux` configuration also omits that lock. An older
+repository configuration still contains it; using that older fail-closed
+configuration with this watchdog would lock the mux because it receives no
+lock messages. Verify the actual installed configuration before changing it.
 
 ## Configuration and logs
 
@@ -79,7 +103,7 @@ colcon build --packages-select obot_watchdog --symlink-install
 python3 -m pytest src/obot_watchdog/test -q
 ```
 
-Tests use mocked ROS timers and CAN transmission. They cover watchdog behavior, diagnostic scheduling, communication failures, health classification, voltage publication, and recovery-related behavior.
+Tests use mocked ROS timers and CAN transmission. They cover watchdog behavior, diagnostic scheduling, communication failures, health classification, voltage publication, and recovery-related behavior, including interrupted recovery and the fresh-data requirements for returning to normal.
 
 Passing tests do not validate hardware safety or the installed S1 firmware configuration.
 

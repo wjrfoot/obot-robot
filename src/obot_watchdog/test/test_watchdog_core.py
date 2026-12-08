@@ -184,6 +184,139 @@ def test_can_link_fault_is_reported_and_blocks_recovery_commands():
                for action in mutating(actions))
 
 
+def test_interrupted_recovery_clears_only_after_both_controllers_are_verified():
+    core = Core(Config(), now0=0.0)
+    left = NodeTel('left', 61)
+    right = NodeTel('right', 62)
+    snapshot = Snapshot(left, right, can_state='ERROR-ACTIVE', can_time=0.0)
+    core.tick(0.1, snapshot)
+    assert all(status.phase is State.NORMAL
+               for status in core._controllers.values())
+
+    for tel in snapshot.nodes():
+        tel.hb_time = tel.ge_time = 0.2
+        tel.hb_state = 1
+    snapshot.can_time = 0.2
+    actions = core.tick(0.2, snapshot)
+    assert {action.node for action in mutating(actions)
+            if action.label == 'clear_errors'} == {'left', 'right'}
+    assert core.state is State.RECOVERING
+
+    for can_state, now in (('ERROR-WARNING', 0.8), ('ERROR-PASSIVE', 1.0)):
+        snapshot.can_state = can_state
+        snapshot.can_time = now
+        actions = core.tick(now, snapshot)
+        assert not mutating(actions)
+        assert core.state is State.RECOVERING
+
+    snapshot.can_state = 'ERROR-ACTIVE'
+    snapshot.can_time = 1.1
+    for tel in snapshot.nodes():
+        tel.hb_time = 1.1
+        tel.hb_state = oc.AXIS_STATE_CLOSED_LOOP
+    actions = core.tick(1.1, snapshot)
+    assert not mutating(actions)
+    assert core.state is State.RECOVERING
+
+    left.ge_time = 1.2
+    actions = core.tick(1.2, snapshot)
+    assert not mutating(actions)
+    assert core._controllers['left'].phase is State.NORMAL
+    assert core._controllers['right'].phase is State.RECOVERING
+    assert core.state is State.RECOVERING
+    assert any(isinstance(action, Log)
+               and action.record.get('result') == 'SUCCESS'
+               and action.record['controller'] == 'left'
+               for action in actions)
+
+    right.ge_time = 1.3
+    actions = core.tick(1.3, snapshot)
+    assert not mutating(actions)
+    assert core.state is State.NORMAL
+    assert any(isinstance(action, Log)
+               and action.record.get('result') == 'SUCCESS'
+               and action.record['controller'] == 'right'
+               for action in actions)
+
+
+def test_recovering_closed_loop_requires_fresh_error_free_post_fault_data():
+    core = Core(Config(command_gap_s=100.0), now0=0.0)
+    left = NodeTel('left', 61, hb_time=0.1, hb_state=1, ge_time=0.1)
+    right = NodeTel('right', 62, hb_time=0.1, hb_state=8, ge_time=0.1)
+    snapshot = Snapshot(left, right, can_state='ERROR-ACTIVE', can_time=0.1)
+    core.tick(0.1, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+
+    snapshot.can_state, snapshot.can_time = 'ERROR-PASSIVE', 0.2
+    core.tick(0.2, snapshot)
+    left.hb_state = oc.AXIS_STATE_CLOSED_LOOP
+    left.hb_time = left.ge_time = 0.15
+    snapshot.can_state, snapshot.can_time = 'ERROR-ACTIVE', 0.3
+    core.tick(0.3, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+
+    left.hb_time = left.ge_time = 0.4
+    snapshot.can_time = 0.1
+    core.tick(0.4, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+
+    snapshot.can_time = 0.5
+    left.hb_time = 0.5
+    left.ge_time = 0.1
+    core.tick(0.5, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+
+    left.hb_time = 0.1
+    left.ge_time = 0.55
+    core.tick(0.55, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+    left.hb_time = 0.6
+    left.ge_time = 0.6
+    left.hb_error = oc.ERR_DC_BUS_OVER_VOLTAGE
+    core.tick(0.6, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+    left.hb_error = 0
+    left.ge_active = oc.ERR_DC_BUS_OVER_VOLTAGE
+    core.tick(0.6, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+    left.ge_active = 0
+    left.ge_disarm = 7
+    core.tick(0.7, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+    left.ge_disarm = 0
+    left.ge_time = 0.8
+    core.tick(0.8, snapshot)
+    assert core._controllers['left'].phase is State.NORMAL
+
+
+def test_recovering_does_not_accept_stale_communication_observations():
+    core = Core(Config(command_gap_s=100.0), now0=0.0)
+    left = NodeTel('left', 61, hb_time=0.1, hb_state=1, ge_time=0.1)
+    right = NodeTel('right', 62, hb_time=0.1, hb_state=8, ge_time=0.1)
+    snapshot = Snapshot(left, right, 'ERROR-ACTIVE', 0.1)
+    core.tick(0.1, snapshot)
+    left.hb_state = oc.AXIS_STATE_CLOSED_LOOP
+    left.hb_time = left.ge_time = 3.0
+    core.tick(3.0, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+
+    snapshot.can_time = 3.1
+    left.ge_time = 0.1
+    core.tick(3.1, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+
+    left.hb_time = 0.1
+    left.ge_time = 3.2
+    core.tick(3.2, snapshot)
+    assert core._controllers['left'].phase is State.RECOVERING
+
+    snapshot.can_time = 3.3
+    left.hb_time = left.ge_time = 3.3
+    actions = core.tick(3.3, snapshot)
+    assert not mutating(actions)
+    assert core._controllers['left'].phase is State.NORMAL
+
+
 def test_persistent_recoverable_fault_has_bounded_retries():
     rig = WatchdogRig(max_recoveries=3, retry_interval_s=1.0,
                       verify_timeout_s=0.5)
