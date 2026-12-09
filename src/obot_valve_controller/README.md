@@ -12,12 +12,16 @@ The action server exposes `/obot/spray` using
 
 | `spray_mode` | Button | Default duration |
 | --- | --- | ---: |
-| 0 | Circle | 1.0 s |
-| 1 | Square | 3.0 s |
-| 2 | Triangle | 5.0 s |
+| 0 | Circle | 4.0 s |
+| 1 | Square | 2.0 s |
+| 2 | Triangle | 0.0 s (disabled) |
 
 The default parameters are in `config/valve_controller.yaml`. Durations may be
-zero but must be finite and no greater than 300 seconds. The server reports
+zero but must be finite and no greater than 300 seconds. A configured zero
+disables the mode, including requests with a nonzero duration override. A
+zero goal duration selects the server's configured duration. Duration
+parameters are read-only while the server is running; change them in the
+configuration and restart the server. The server reports
 the last commanded valve state periodically on `/obot/valve/state`
 (`std_msgs/msg/Bool`) and publishes one
 `obot_valve_interfaces/msg/ValveCompletion` event for each accepted action on
@@ -30,6 +34,14 @@ errors, and normal node shutdown (GPIO 22 low with the default active-HIGH
 configuration). The line is requested once and released when the node shuts
 down. The default GPIO configuration is `/dev/gpiochip4`, line 22, active
 HIGH, controlled through Ubuntu 24.04's libgpiod 1.x Python API.
+
+The OBot-2 bringup profile uses `config/valve_controller_obot2.yaml`, matching
+the captured robot settings, including a disabled triangle button (`-1`).
+The OBot-2 laptop profile is `ps4_valve_client_obot2.launch.py`. The
+development client supports duration overrides that the captured robot-side
+checkout's older client did not; the default sends the server duration, but
+the client change and generated interface compatibility still require
+deployment review.
 
 ## Build and test
 
@@ -98,8 +110,10 @@ ros2 launch obot_valve_controller ps4_valve_client.launch.py \
   triangle_button:=TRIANGLE_INDEX cross_button:=CROSS_INDEX
 ```
 
-The defaults are `-1` (unconfigured), so no face-button index is assumed. The
-client detects rising edges, ignores new spray presses while a goal is active
+The generic launch defaults to circle `1`, square `3`, triangle `2`, and
+cross `0`; the OBot-2 client profile disables triangle. Confirm the indices
+for the actual controller before use. The client detects rising edges, ignores
+new spray presses while a goal is active
 or awaiting acceptance, and allows Cross to request cancellation throughout
 that interval. It does not permit another spray until the prior action returns
 a terminal result.

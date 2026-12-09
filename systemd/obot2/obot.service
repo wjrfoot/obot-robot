@@ -1,0 +1,23 @@
+[Unit]
+Description=OBot ROS 2 Bringup
+Wants=network-online.target
+After=network-online.target can0.service
+Requires=can0.service
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/obot_ws
+
+Environment=HOME=/home/pi
+Environment=ROS_DOMAIN_ID=5
+Environment=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+Environment=PYTHONUNBUFFERED=1
+
+ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /home/pi/obot_ws/install/setup.bash && exec ros2 launch obot_bringup obot2_base.launch.py'
+
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

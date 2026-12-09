@@ -1,0 +1,9 @@
+repositories:
+  ros_odrive:
+    type: git
+    url: https://github.com/odriverobotics/ros_odrive.git
+    version: efe8f775f1c1ef1aec4dd23f6f8b2ccdd5239652
+  sllidar_ros2:
+    type: git
+    url: https://github.com/Slamtec/sllidar_ros2.git
+    version: 34300099fadfc772965962dec837bf436706188f
