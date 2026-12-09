@@ -1,9 +1,11 @@
 # OBot-2 operator functional acceptance checklist
 
 Status: **operator acceptance recorded December 8, 2026** for continued
-development and supervised operation. The operator reported manual driving,
-click-to-drive, spacebar stop and spray valve operation appeared to work
-properly, with no apparent regressions. Individual substeps, timings and
+development and supervised operation. The operator reported manual driving
+using viewer controls, click-to-drive, spacebar stop and spray valve
+operation appeared to work properly, with no apparent regressions. Spray
+valve cancellation was also tested successfully. The PS4 joystick and its
+deadman function were not tested. Other individual substeps, timings and
 telemetry were not supplied. The remaining checklist items below were not
 separately confirmed as tested; unchecked boxes do not assert that they
 failed or definitely were not exercised.
@@ -36,9 +38,9 @@ Only test capabilities the operator intends to use and can exercise safely.
 - [ ] **Cameras and LiDAR:** Verify front/rear views and LiDAR display update
   correctly in the separate laptop viewer; confirm orientation and expected
   surroundings.
-- [ ] **Joystick:** Verify intended low-speed forward/reverse and left/right
-  response, stopping on release, and the normal operator stop/E-stop
-  procedure as safely appropriate.
+- [ ] **Joystick (not tested):** Verify intended low-speed forward/reverse and
+  left/right response, deadman function, stopping on release, and the normal
+  operator stop/E-stop procedure as safely appropriate.
 - [ ] **Navigation/mux:** Where navigation is an existing operator-used
   function, verify its normal command path and expected joystick priority or
   takeover behavior; mark pending if not safely available.

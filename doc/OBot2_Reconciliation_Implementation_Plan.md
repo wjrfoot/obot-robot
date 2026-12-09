@@ -183,9 +183,11 @@ checks and separate approval are required before any switch; see the
 ## Final deployment acceptance, December 8
 
 After separately authorized deployment and accepted Gate 4 passive
-verification, the operator reported that manual driving, click-to-drive,
-spacebar stop and spray valve operation appeared to operate properly, with
-no apparent regressions. The operator accepted the candidate as the new
+verification, the operator reported that manual driving using viewer
+controls, click-to-drive, spacebar stop and spray valve operation appeared to
+operate properly, with no apparent regressions. Spray valve cancellation was
+tested successfully; the PS4 joystick and its deadman function were not
+tested. The operator accepted the candidate as the new
 OBot-2 operational baseline for continued development and supervised
 operation. The reported scope does not establish that all checklist items or
 individual substeps were tested; see the

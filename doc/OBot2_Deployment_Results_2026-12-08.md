@@ -8,14 +8,16 @@ for the reported test scope and items not confirmed as tested.
 
 ## Operator functional results and acceptance
 
-The operator reported that manual driving, click-to-drive, spacebar stop and
-spray valve operation appeared to work properly, with no apparent regressions.
+The operator reported that manual driving using viewer controls,
+click-to-drive, spacebar stop and spray valve operation appeared to work
+properly, with no apparent regressions. Spray valve cancellation was tested
+successfully. The PS4 joystick and its deadman function were not tested.
 These are operator-reported results; individual test times, detailed
 observations and passive telemetry during functional testing were not supplied.
 The report does not establish that every substep or other checklist item was
 tested. In particular, camera/LiDAR display and orientation, individual
-joystick and viewer directional behaviors, navigation/mux takeover, odometry
-and path functions, individual valve modes and cancellation, and E-stop
+viewer directional behaviors, navigation/mux takeover, odometry and path
+functions, individual valve modes and E-stop
 behavior were not separately confirmed by the report. Spacebar stop should not
 be treated as an E-stop test.
 
