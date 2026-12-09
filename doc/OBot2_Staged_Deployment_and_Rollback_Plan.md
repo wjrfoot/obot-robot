@@ -4,6 +4,10 @@ Status: **proposal only**. The reconciliation candidate is accepted for a
 development checkpoint, not for deployment. No step below authorizes a
 robot-side change, build, service restart, motion or induced fault.
 
+The detailed, as-yet unexecuted service switch and rollback commands are in
+the [Gate 3 proposal](OBot2_Gate3_Deployment_Proposal.md); its unresolved
+preconditions must be satisfied and reviewed before those commands are used.
+
 The software candidate is `f78a2820af937f37646b4abd7761c83d1856a3d7` on
 `reconcile/obot2-deployment`; later documentation-only commits do not change
 that candidate. Confirm the exact approved commit and file hashes before
@@ -81,6 +85,10 @@ independent backup sufficient to restore the *then-current* source trees,
 workspace links and build/install artifacts, service files and drop-ins,
 DDS/configuration and other affected state. Test restoration in a safe staging
 location. Do not proceed if a viable rollback cannot be demonstrated.
+
+For a future offline deployment, a Git bundle transfer of verified pinned
+repositories and patches is a possible option. It has not been implemented
+or validated as part of this deployment preparation.
 
 ## Gate 2: authorize an isolated robot-side build
 

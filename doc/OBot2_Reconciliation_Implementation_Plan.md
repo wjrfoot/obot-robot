@@ -130,3 +130,52 @@ The workspace is not an immutable release artifact: its source checkouts and
 symlink-install targets may be edited later. Recheck revisions, patches and
 build inputs before reusing its results. This validation does not authorize
 robot-side changes or establish hardware acceptance.
+
+## Robot Gate 1 and Gate 2, December 8
+
+The operator accepted these results as preparation, not deployment approval.
+The read-only inventory matched the December 8 snapshot for the inspected
+source, service and DDS files. Clocks were synchronized; the best bounded
+sample was robot minus laptop approximately -2.13 ms +/- 1.92 ms. During
+five stationary minutes, 300 watchdog health messages were received: 293
+`NORMAL` and seven `NO_DATA` (2.33% of received messages), six observed
+transitions into `NO_DATA`, runs of approximately one to two seconds, and zero
+estimated missing messages. This is an observational baseline, not a fix.
+Historical Raspberry Pi flags `0x50000` were reviewed by the operator and
+remain a separate hardware investigation; current-condition bits were clear.
+
+On the robot, candidate `f78a2820af937f37646b4abd7761c83d1856a3d7`,
+`ros_odrive` `efe8f775f1c1ef1aec4dd23f6f8b2ccdd5239652`, and
+`sllidar_ros2` `34300099fadfc772965962dec837bf436706188f` were prepared
+side by side with the documented external patches. Eleven packages built in
+155.98 s with two colcon workers, single-job internal compilation and
+reduced scheduling priority. The monitored 75 samples had 51.25-58.95 C
+temperature, 42-85.5% CPU, at least 6304.8 MiB available memory, active
+operational services, healthy CAN and `0x50000` throttling flags with current
+bits clear. Sampled watchdog health was `NORMAL`; sampling cannot rule out
+brief `NO_DATA` events between samples.
+
+In isolated domain 222 with localhost-only discovery, separate runs passed
+37 profile/watchdog, 40 valve and 93 motion tests, with nine viewer tests
+skipped: 170 passed, nine skipped. The laptop passed all 179 with the
+separate viewer source explicitly supplied. Three targeted lint files passed;
+the earlier combined action-discovery timeout and repository-wide lint
+limitations described above remain relevant. No cross-host compatibility or
+hardware acceptance follows from these results.
+
+The persistent laptop records are in
+`/home/ros/Workspaces/obot2_reconciliation_ws/observations/`. The robot
+monitor, build output and provenance were copied there and their SHA-256
+hashes matched the robot originals: respectively `c16b2cd3336f15bd201b5d2589752c382b2c3a259b57d9f1f7c234f55e8a1c01`,
+`1bfca1d30d9625b1651f9b789c81337d9e0f7adabe8a23795a65de8dafbf603a`,
+and `ec8b4f89bd6d9ccf389e323b8cebe1bd0d239ad54aa96945146454b233e371c0`.
+The original robot test command and terminal output were recovered from the
+session event log in `robot-gate2-test-transcript-20261208.txt`, SHA-256
+`e114311e7eae1adbf3326ef74339afe9cc4a421349787cc1c478c452cc165213`.
+The original pytest invocation did not save per-test XML.
+
+All four operational services remained active during preparation; no
+candidate build/test or monitor processes remained on the final check. The
+original workspace and service configuration were not switched. Further
+checks and separate approval are required before any switch; see the
+[Gate 3 proposal](OBot2_Gate3_Deployment_Proposal.md).
