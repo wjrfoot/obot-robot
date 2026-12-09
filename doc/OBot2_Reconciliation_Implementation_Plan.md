@@ -95,3 +95,38 @@ deployed client. Intermittent `NO_DATA` remains unresolved.
 The staged deployment and rollback proposal is in
 [OBot2_Staged_Deployment_and_Rollback_Plan.md](OBot2_Staged_Deployment_and_Rollback_Plan.md).
 This development checkpoint does not authorize deployment.
+
+## Persistent workspace reconstruction, December 8
+
+`/home/ros/Workspaces/obot2_reconciliation_ws` is a new, persistent workspace
+with a separate detached `obot-robot` checkout at
+`05aa2f463d08e886d87064b21f5ebb4c670299c0`, pinned upstream checkouts and
+fresh build/install directories. The checkout differs from the original
+`f78a2820af937f37646b4abd7761c83d1856a3d7` candidate only in documentation.
+Both external source trees matched the captured robot copies after applying the
+documented patches. `colcon list` discovered 11 packages, including one
+`obot_valve_interfaces`.
+
+The clean build completed 11 packages in 82.22 seconds; the earlier isolated
+build took approximately 107 seconds for the same package count. Both emitted
+ODrive and LiDAR compiler warnings. Timing is environment-dependent and does
+not establish a performance improvement.
+
+With ROS domain 222, localhost-only discovery and CycloneDDS, the separate
+hardware-free runs passed 37 profile/watchdog tests, 40 valve tests, and 102
+motion/path-recorder tests: **179 passed**. The first motion run passed 93
+and skipped nine viewer tests because the separate viewer source was not
+found in this workspace. With `OBOT_VIEWER_SOURCE` explicitly set to
+`/home/ros/Workspaces/obot_ws/src/obot/obot`, the rerun passed all 102.
+That external viewer checkout was at `b0845be8f52b671f9f41e53772c9b99080050a51`;
+its `dual_compressed_viewer.py` had no Git-tracked local modification and
+SHA-256 `8acd847442a7f84abd833dec30b6c48adb4d60df8c77be361c42eb8d7cb103a8`.
+The viewer source is an additional validation input, not part of the pinned
+robot candidate. The earlier 179-test result found it through the old
+workspace layout. Generated action/service Python type support loaded, and
+targeted lint passed for the same three new files as before.
+
+The workspace is not an immutable release artifact: its source checkouts and
+symlink-install targets may be edited later. Recheck revisions, patches and
+build inputs before reusing its results. This validation does not authorize
+robot-side changes or establish hardware acceptance.

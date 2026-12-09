@@ -144,6 +144,44 @@ rename in the captured robot snapshot becomes an unstaged working-tree change
 with these commands; the source contents should match. Install missing
 dependencies only after reviewing their versions and provenance.
 
+#### Persistent isolated workspace on ros-24
+
+The candidate was independently reconstructed at
+`/home/ros/Workspaces/obot2_reconciliation_ws`. Its
+`src/obot-robot` is a separate detached checkout at
+`05aa2f463d08e886d87064b21f5ebb4c670299c0`, whose software and deployment
+configuration match candidate `f78a2820af937f37646b4abd7761c83d1856a3d7`.
+The seven packages are discovered from that checkout, not linked to the active
+development checkout. The two external repositories are separate checkouts at
+the revisions in `obot2-external.repos`, with only the robot patches above
+applied. Build and install directories were generated afresh in this workspace.
+
+To reconstruct in a **different, new empty workspace**, clone this repository
+under its `src/obot-robot`, check out the approved commit detached, clone the
+two external repositories under `src/`, check out their exact manifest
+revisions, and apply the two patches with the `git apply --check` and
+`git apply` commands above, setting `REPO` to the new `src/obot-robot`.
+Do not additionally link the seven packages: doing so would create duplicate
+package discovery. Do not copy old build/install artifacts. Confirm
+`colcon list` finds the intended 11 packages and one valve-interface package.
+
+Use a clean shell, source only `/opt/ros/jazzy/setup.bash`, set
+`ROS_DOMAIN_ID=222`, `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` and
+`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`, and build from the new workspace:
+
+```sh
+colcon build --symlink-install
+source install/setup.bash
+```
+
+Use the same isolated environment for tests. The viewer-integration cases in
+`test_click_drive_service.py` use `OBOT_VIEWER_SOURCE` when supplied; the
+viewer is a separate laptop source tree, not included in this repository.
+Record its exact revision, local state and file hash if used, and report
+skipped cases when it is unavailable. Local-only discovery and a separate ROS
+domain are for hardware-free testing; do not start robot or hardware launch
+processes in this workspace.
+
 ## Deferred Investigation: OBot-2 Startup Failure
 
 On 2026-11-23, an OBot-2 startup failure showed the following:

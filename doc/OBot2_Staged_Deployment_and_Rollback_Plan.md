@@ -29,6 +29,48 @@ Record a fresh, read-only inventory of:
   state/health and bus-voltage availability. Record existing warnings rather
   than changing their thresholds or policy.
 
+### Clock synchronization before deployment
+
+On both pi-bot-2 and ros-24, record UTC time and `timedatectl status`,
+including synchronization state and the active time service. Record source,
+offset and estimated error from the active synchronization service when
+available. To compare the hosts independently, take several bounded
+round-trip samples: record the ros-24 UTC time immediately before and after a
+read-only SSH request for pi-bot-2 UTC time. For each sample, compute the
+robot time minus the laptop midpoint and retain the round-trip duration; the
+half-round-trip is an uncertainty bound only if the robot timestamp was
+obtained between those two laptop readings and the clocks did not step.
+Use low-latency samples and report the offset with its uncertainty, rather
+than treating a one-way timestamp as an exact measurement.
+
+The operator must approve an acceptable offset and uncertainty for the
+installed client/server versions before the check. If either host is not
+synchronized, the bound is too large to decide, time steps during measurement,
+or the offset exceeds the agreed tolerance, stop for review. Do not change
+clock or synchronization settings as part of this observation.
+
+### Baseline watchdog health observation
+
+Before switching, agree with the operator on a continuous observation period
+and operating conditions. As a starting proposal use at least 30 minutes;
+longer or representative periods may be needed for an intermittent warning.
+Record the period, watchdog version, restart times, host clocks, observation
+location, ROS domain/DDS settings, publication QoS and expected one-second
+health publication cadence. Use a read-only subscriber to
+`/obot2/watchdog/health` (`std_msgs/String`) with compatible QoS, and record
+each received value with the observer's monotonic receipt time and UTC time.
+Do not publish commands or change watchdog parameters.
+
+Report the number and fraction of received `NO_DATA` samples, the number of
+observed transitions into `NO_DATA`, and the duration of observed runs from
+their first `NO_DATA` sample to the next non-`NO_DATA` sample. Mark runs
+already in progress at the beginning or end as censored. Record missing
+messages, discovery loss, observer disconnects, watchdog restarts and
+coverage gaps separately; do not infer `NO_DATA` or `NORMAL` during gaps.
+Use received-sample percentages, not a claim about exact time spent in a
+state, and do not attribute gaps to the watchdog without evidence. Preserve
+the raw observations and summary for comparison.
+
 Compare this inventory with the December 8 captured baseline; stop for review
 if it has drifted or provenance is incomplete. Preserve all robot-local
 modifications, including the independent valve-interface workspace source.
@@ -50,6 +92,15 @@ discovered. Build the candidate and affected dependents in that separate
 workspace. Record build inputs, compiler output, generated interface/type
 support and artifact hashes; verify installed package resolution and run
 appropriate hardware-free regressions.
+
+Favor a side-by-side architecture: keep the current operational checkout,
+workspace, source links, build/install trees and effective service definitions
+intact and select the separately built candidate through a reviewed service
+configuration switch. Capture the original selection and all applicable
+fragments/drop-ins, and verify that the original workspace remains usable
+without rebuilding. If this architecture cannot be used for a particular
+component, document the exception and obtain approval of a tested alternative
+before switching.
 
 Compare the candidate's resolved launch graph, complete effective parameter
 sets and unit/drop-in definitions against the fresh robot inventory. Preserve
@@ -97,9 +148,22 @@ manifest. Confirm:
   valve state and completion topics are available. Confirm that the valve
   mode disabled in the captured configuration remains disabled.
 
-Record any `NO_DATA` observations without changing telemetry timeouts, CAN
-timing or recovery policy. Do not treat a transient `NORMAL` observation as
-resolution of that separate issue.
+Repeat the clock checks from Gate 1 on both hosts, including the bounded
+round-trip comparison, and record the results against the same approved
+tolerance. Stop for review if synchronization or uncertainty is unacceptable.
+
+Repeat the baseline `NO_DATA` observation using the same subscriber, QoS,
+duration, discovery settings and as comparable operating conditions as
+practicable. Record the same received-sample percentage, observed transitions,
+run durations, censored runs, gaps and raw data. Compare the periods side by
+side, including differences in workload, coverage and restart timing; report
+the results as observations, not proof of cause or statistical equivalence.
+If the planned observation cannot be completed, mark comparison and deployment
+acceptance pending. Agree acceptance criteria with the operator before
+deployment rather than inventing a threshold after seeing the results.
+Do not investigate or correct `NO_DATA` during reconciliation, or change
+telemetry timeouts, CAN timing or recovery policy. A transient `NORMAL`
+observation does not resolve that separate issue.
 
 Obtain **another explicit operator approval** before functional tests that
 could move the robot or actuate the valve. Agree on a safe test area, E-stop
@@ -118,15 +182,19 @@ roll back and explicitly authorizes the required service stops, restoration,
 reloads and restarts. Confirm the robot is stationary and the E-stop and work
 area are safe.
 
-Use the freshly verified backup and tested procedure to restore the exact
-previous source and external repositories, workspace links, affected
-build/install artifacts, interface definitions and compatible clients,
-effective unit fragments/drop-ins and host-local configuration. Restore only
-affected, reviewed paths; do not extract the historical snapshot over the live
-filesystem. A source-only rollback is insufficient if generated interfaces,
-installed binaries, links or units were switched. Preserve logs and evidence
-of the failed attempt. If the required prior state cannot be restored, leave
-the robot out of service and escalate rather than guessing.
+Prefer switching the approved service configuration back to the original,
+untouched operational workspace and restoring its captured effective unit
+fragments/drop-ins and host-local selection. Verify the original workspace
+and its compatible clients/interfaces remain intact before switching; do not
+rebuild or restore individual software files when the intact prior workspace
+is available. If an approved exception modified those files, use the freshly
+verified backup and tested procedure to restore the exact affected source,
+build/install artifacts, links, interfaces and compatible clients. Restore
+only affected, reviewed paths; do not extract the historical snapshot over the
+live filesystem. A source-only rollback is insufficient if generated
+interfaces, installed binaries, links or units were switched. Preserve logs
+and evidence of the failed attempt. If the required prior state cannot be
+restored, leave the robot out of service and escalate rather than guessing.
 
 After separately approved reloads/restarts, repeat passive source/hash,
 service, parameter, CAN, controller, voltage, watchdog, interface and sensor
