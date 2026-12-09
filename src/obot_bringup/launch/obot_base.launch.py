@@ -112,6 +112,9 @@ def generate_launch_description():
             ])
         ),
         condition=IfCondition(LaunchConfiguration("enable_valve_server")),
+        launch_arguments={
+            "config": LaunchConfiguration("valve_config"),
+        }.items(),
     )
 
     path_recorder = Node(
@@ -128,6 +131,14 @@ def generate_launch_description():
         DeclareLaunchArgument("enable_cameras", default_value="false"),
         DeclareLaunchArgument("enable_lidar", default_value="false"),
         DeclareLaunchArgument("enable_valve_server", default_value="false"),
+        DeclareLaunchArgument(
+            "valve_config",
+            default_value=PathJoinSubstitution([
+                FindPackageShare("obot_valve_controller"),
+                "config",
+                "valve_controller.yaml",
+            ]),
+        ),
         DeclareLaunchArgument(
             "path_recorder_config",
             default_value=PathJoinSubstitution([

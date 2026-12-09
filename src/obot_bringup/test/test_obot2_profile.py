@@ -45,7 +45,9 @@ def test_base_profile_resolves_expected_launch_configuration(robot, monkeypatch)
         profile = load_launch('obot2_base').generate_launch_description()
         include = next(
             e for e in profile.entities if isinstance(e, IncludeLaunchDescription))
-        context.launch_configurations.update(dict(include.launch_arguments))
+        for name, value in include.launch_arguments:
+            context.launch_configurations[name] = (
+                value if isinstance(value, str) else value.perform(context))
 
     includes = [
         action for action in description.entities
@@ -53,6 +55,10 @@ def test_base_profile_resolves_expected_launch_configuration(robot, monkeypatch)
     ]
     assert [action.condition.evaluate(context) for action in includes] == [
         robot, robot, robot]
+    valve_args = dict(includes[2].launch_arguments)
+    valve_path = valve_args['config'].perform(context)
+    assert Path(valve_path).name == (
+        'valve_controller_obot2.yaml' if robot else 'valve_controller.yaml')
 
     by_name = {node['name']: node for node in nodes if 'name' in node}
     controller_path = by_name['controller_manager']['parameters'][1].perform(context)
@@ -90,3 +96,28 @@ def test_robot_controller_and_mux_values():
                 'topic': '/cmd_vel_nav', 'timeout': 0.5, 'priority': 10},
         },
     }
+
+
+def test_robot_valve_configuration_and_client_launch():
+    package = ROOT / 'src/obot_valve_controller'
+    config = yaml.safe_load(
+        (package / 'config/valve_controller_obot2.yaml').read_text())
+    generic = yaml.safe_load(
+        (package / 'config/valve_controller.yaml').read_text())
+    assert config['valve_server'] == generic['valve_server']
+    robot_client = config['ps4_valve_client']['ros__parameters']
+    assert robot_client['triangle_button'] == -1
+    generic['ps4_valve_client']['ros__parameters']['triangle_button'] = -1
+    assert config == generic
+
+    spec = importlib.util.spec_from_file_location(
+        'ps4_obot2', package / 'launch/ps4_valve_client_obot2.launch.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    include = next(
+        action for action in module.generate_launch_description().entities
+        if isinstance(action, IncludeLaunchDescription))
+    args = dict(include.launch_arguments)
+    assert args['triangle_button'] == '-1'
+    assert Path(args['config'].perform(LaunchContext())).name == (
+        'valve_controller_obot2.yaml')

@@ -99,11 +99,11 @@ class PS4ValveClient(Node):
         self._button_edges = ButtonEdgeDetector(button_indices)
         if any(
             button_indices[name] < 0
-            for name in ('circle', 'square', 'triangle', 'cross')
+            for name in ('circle', 'square', 'cross')
         ):
             self.get_logger().warning(
                 'One or more required PS4 buttons are unconfigured; '
-                'check circle, square, triangle, and cross button indices'
+                'check circle, square, and cross button indices'
             )
 
         self._rumble = ValveRumbleState(

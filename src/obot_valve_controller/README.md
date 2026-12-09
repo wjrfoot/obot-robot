@@ -35,6 +35,14 @@ configuration). The line is requested once and released when the node shuts
 down. The default GPIO configuration is `/dev/gpiochip4`, line 22, active
 HIGH, controlled through Ubuntu 24.04's libgpiod 1.x Python API.
 
+The OBot-2 bringup profile uses `config/valve_controller_obot2.yaml`, matching
+the captured robot settings, including a disabled triangle button (`-1`).
+The OBot-2 laptop profile is `ps4_valve_client_obot2.launch.py`. The
+development client supports duration overrides that the captured robot-side
+checkout's older client did not; the default sends the server duration, but
+the client change and generated interface compatibility still require
+deployment review.
+
 ## Build and test
 
 From the workspace, source the ROS 2 Jazzy environment and build the new
@@ -102,8 +110,10 @@ ros2 launch obot_valve_controller ps4_valve_client.launch.py \
   triangle_button:=TRIANGLE_INDEX cross_button:=CROSS_INDEX
 ```
 
-The defaults are `-1` (unconfigured), so no face-button index is assumed. The
-client detects rising edges, ignores new spray presses while a goal is active
+The generic launch defaults to circle `1`, square `3`, triangle `2`, and
+cross `0`; the OBot-2 client profile disables triangle. Confirm the indices
+for the actual controller before use. The client detects rising edges, ignores
+new spray presses while a goal is active
 or awaiting acceptance, and allows Cross to request cancellation throughout
 that interval. It does not permit another spray until the prior action returns
 a terminal result.

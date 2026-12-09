@@ -11,13 +11,15 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     """Return the launch description for the valve action server."""
-    config = PathJoinSubstitution([
-        FindPackageShare('obot_valve_controller'),
-        'config',
-        'valve_controller.yaml',
-    ])
-
     return LaunchDescription([
+        DeclareLaunchArgument(
+            'config',
+            default_value=PathJoinSubstitution([
+                FindPackageShare('obot_valve_controller'),
+                'config',
+                'valve_controller.yaml',
+            ]),
+        ),
         DeclareLaunchArgument('mock_gpio', default_value='false'),
         Node(
             package='obot_valve_controller',
@@ -25,7 +27,7 @@ def generate_launch_description():
             name='valve_server',
             output='screen',
             parameters=[
-                config,
+                LaunchConfiguration('config'),
                 {
                     'mock_gpio': ParameterValue(
                         LaunchConfiguration('mock_gpio'),

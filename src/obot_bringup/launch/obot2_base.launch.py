@@ -23,6 +23,11 @@ def generate_launch_description():
                 "enable_cameras": "true",
                 "enable_lidar": "true",
                 "enable_valve_server": "true",
+                "valve_config": PathJoinSubstitution([
+                    FindPackageShare("obot_valve_controller"),
+                    "config",
+                    "valve_controller_obot2.yaml",
+                ]),
             }.items(),
         ),
     ])

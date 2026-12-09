@@ -11,13 +11,15 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     """Return the launch description for the configurable Joy client."""
-    config = PathJoinSubstitution([
-        FindPackageShare('obot_valve_controller'),
-        'config',
-        'valve_controller.yaml',
-    ])
-
     return LaunchDescription([
+        DeclareLaunchArgument(
+            'config',
+            default_value=PathJoinSubstitution([
+                FindPackageShare('obot_valve_controller'),
+                'config',
+                'valve_controller.yaml',
+            ]),
+        ),
         DeclareLaunchArgument('circle_button', default_value='1'),
         DeclareLaunchArgument('square_button', default_value='3'),
         DeclareLaunchArgument('triangle_button', default_value='2'),
@@ -28,7 +30,7 @@ def generate_launch_description():
             name='ps4_valve_client',
             output='screen',
             parameters=[
-                config,
+                LaunchConfiguration('config'),
                 {
                     'circle_button': ParameterValue(
                         LaunchConfiguration('circle_button'),
