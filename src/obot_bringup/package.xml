@@ -18,6 +18,7 @@
   <exec_depend>sllidar_ros2</exec_depend>
   <exec_depend>twist_mux</exec_depend>
   <exec_depend>obot</exec_depend>
+  <exec_depend>obot_valve_controller</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
