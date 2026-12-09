@@ -62,19 +62,26 @@ captured robot source and was not applied.
 
 An isolated workspace built 11 packages using the candidate source and copies
 of the captured external repositories. The ODrive and LiDAR builds produced
-compiler warnings. Hardware-free launch traversal, profile and systemd
-configuration tests, watchdog tests, valve tests and focused motion tests
-passed in a localhost-only CycloneDDS domain. The generated `SprayValve` and
+compiler warnings. In separate runs using a localhost-only CycloneDDS domain,
+**179 tests passed**: seven hardware-free launch/profile and systemd
+configuration tests, 30 watchdog tests, 40 valve tests, and 102 focused motion
+and path-recorder tests. The generated `SprayValve` and
 `ClickDrive` Python type support loaded, and the action definition matched
-the captured separate workspace source. These checks do not prove compatibility
-with currently running robot or laptop processes.
+the captured separate workspace source. Reconstructing the pinned external
+sources with the documented patches reproduced the captured source trees.
+These checks do not prove compatibility with currently running robot or laptop
+processes, nor do they constitute hardware or deployment acceptance.
 
 An initial combined test invocation reported a valve action-discovery timeout
 and unrelated existing lint failures because package lint tests were invoked
-from the repository root and scanned the entire tree. The valve suite passed
+from the repository root and scanned the entire tree, including unrelated
+existing and generated files. The combined run reported three failures, 176
+passes and one skip; it is not counted as a clean run. The valve suite passed
 when run separately; the isolated action test also passed alone. These
-observations do not establish the timeout's cause. No robot hardware test,
-deployment, rebuild, service restart or restore test was performed.
+observations do not establish the timeout's cause. Targeted `ament_flake8`
+passed for the new launch files and profile test; repository-wide lint was
+not made clean and is not claimed to pass. No robot hardware test, deployment,
+rebuild, service restart or restore test was performed.
 
 Before any deployment, review the changed bringup entry point, effective
 units and machine-specific DDS file; establish OS/ROS dependency and firmware
@@ -84,3 +91,7 @@ not present in the captured robot checkout's client. Its OBot-2 profile
 preserves the disabled triangle mapping and default server duration, but
 operator approval and compatibility testing are needed before replacing any
 deployed client. Intermittent `NO_DATA` remains unresolved.
+
+The staged deployment and rollback proposal is in
+[OBot2_Staged_Deployment_and_Rollback_Plan.md](OBot2_Staged_Deployment_and_Rollback_Plan.md).
+This development checkpoint does not authorize deployment.
