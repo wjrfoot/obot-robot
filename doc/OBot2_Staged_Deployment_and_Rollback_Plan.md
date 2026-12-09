@@ -191,6 +191,12 @@ be safely performed, record them as pending rather than accepted. The operator
 must separately accept the deployment after reviewing results; passing
 software tests or passive checks alone is not acceptance.
 
+The December 8 passive results are recorded in
+[OBot2_Deployment_Results_2026-12-08.md](OBot2_Deployment_Results_2026-12-08.md).
+The human-operated
+[functional acceptance checklist](OBot2_Functional_Acceptance_Checklist.md)
+remains pending.
+
 ## Gate 5: rollback if required
 
 Stop operation on failed checks, unexpected motion/actuation, loss of a safety
