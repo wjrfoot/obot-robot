@@ -3,9 +3,10 @@
 import importlib.util
 from pathlib import Path
 
-from launch import LaunchContext
+from launch import LaunchContext, LaunchService
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.utilities import perform_substitutions
+from launch_ros.actions import Node
 import pytest
 import yaml
 
@@ -140,3 +141,40 @@ def test_robot_service_profile_preserves_effective_overrides():
         clickdrive)
     can = (units / 'can0.service').read_text()
     assert 'can bitrate 1000000 restart-ms 100' in can
+
+
+@pytest.mark.parametrize('robot', [False, True])
+def test_launch_service_resolves_full_graph_without_starting_nodes(
+        robot, monkeypatch):
+    seen = []
+
+    def capture_node(node, context):
+        seen.append((
+            node.node_package,
+            node.node_executable,
+            dict(context.launch_configurations),
+        ))
+
+    monkeypatch.setattr(Node, 'execute', capture_node)
+    launch = LaunchService()
+    module = load_launch('obot2_base' if robot else 'obot_base')
+    launch.include_launch_description(module.generate_launch_description())
+    assert launch.run() == 0
+
+    executables = [(package, executable) for package, executable, _ in seen]
+    assert executables.count(('usb_cam', 'usb_cam_node_exe')) == (2 if robot else 0)
+    assert (('sllidar_ros2', 'sllidar_node') in executables) is robot
+    assert (('obot_valve_controller', 'valve_server') in executables) is robot
+    assert ('obot', 'obot_path_recorder') in executables
+    mux_context = next(
+        config for package, executable, config in seen
+        if (package, executable) == ('twist_mux', 'twist_mux'))
+    assert mux_context['twist_mux_file'] == (
+        'twist_mux_obot2.yaml' if robot else 'twist_mux.yaml')
+    assert mux_context['controllers_file'] == (
+        'obot2_controllers.yaml' if robot else 'obot_controllers.yaml')
+    if robot:
+        valve_context = next(
+            config for package, executable, config in seen
+            if (package, executable) == ('obot_valve_controller', 'valve_server'))
+        assert Path(valve_context['config']).name == 'valve_controller_obot2.yaml'

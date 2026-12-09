@@ -48,3 +48,39 @@ development/simulation behavior intact.
    units, controller/CAN health, bus voltage, watchdog diagnostics, interfaces,
    camera/LiDAR and valve availability. Treat intermittent `NO_DATA` as an
    independent open issue rather than evidence of acceptance.
+
+## Candidate implementation and validation, December 8
+
+The reconciliation branch now contains an OBot-2 launch profile and
+robot-specific controller, mux and valve configuration. The candidate unit
+templates match the captured robot units and drop-ins except that bringup
+selects the new OBot-2 launch profile. The generic launch and calibration
+defaults are retained. The captured external dependency commits are pinned
+in `obot2-external.repos`; their velocity-ramp and LiDAR rename diffs exactly
+match the existing patches. The separate Jazzy patch was not present in the
+captured robot source and was not applied.
+
+An isolated workspace built 11 packages using the candidate source and copies
+of the captured external repositories. The ODrive and LiDAR builds produced
+compiler warnings. Hardware-free launch traversal, profile and systemd
+configuration tests, watchdog tests, valve tests and focused motion tests
+passed in a localhost-only CycloneDDS domain. The generated `SprayValve` and
+`ClickDrive` Python type support loaded, and the action definition matched
+the captured separate workspace source. These checks do not prove compatibility
+with currently running robot or laptop processes.
+
+An initial combined test invocation reported a valve action-discovery timeout
+and unrelated existing lint failures because package lint tests were invoked
+from the repository root and scanned the entire tree. The valve suite passed
+when run separately; the isolated action test also passed alone. These
+observations do not establish the timeout's cause. No robot hardware test,
+deployment, rebuild, service restart or restore test was performed.
+
+Before any deployment, review the changed bringup entry point, effective
+units and machine-specific DDS file; establish OS/ROS dependency and firmware
+versions and binary provenance; and validate end-to-end action type
+compatibility. The development PS4 client includes duration-override support
+not present in the captured robot checkout's client. Its OBot-2 profile
+preserves the disabled triangle mapping and default server duration, but
+operator approval and compatibility testing are needed before replacing any
+deployed client. Intermittent `NO_DATA` remains unresolved.
