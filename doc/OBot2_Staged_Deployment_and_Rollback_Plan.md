@@ -55,9 +55,10 @@ clock or synchronization settings as part of this observation.
 
 ### Baseline watchdog health observation
 
-Before switching, agree with the operator on a continuous observation period
-and operating conditions. As a starting proposal use at least 30 minutes;
-longer or representative periods may be needed for an intermittent warning.
+Use the operator-accepted five-minute stationary observation already
+recorded as the comparison baseline. Repeat a comparable five-minute
+stationary observation after switching. Longer or representative periods may
+be appropriate in a later, separately authorized investigation.
 Record the period, watchdog version, restart times, host clocks, observation
 location, ROS domain/DDS settings, publication QoS and expected one-second
 health publication cadence. Use a read-only subscriber to
@@ -136,7 +137,8 @@ approval immediately before any required systemd reload or service restart;
 identify affected dependencies and order first. Do not restart or reconfigure
 CAN merely as a precaution. Record the exact actions and resulting artifact
 hashes. If switching is incomplete or an expected service fails, keep the
-robot out of operation and follow the rollback gate below.
+robot out of operation and request operator review. Do not automatically
+initiate rollback; the rollback gate requires explicit authorization.
 
 ## Gate 4: post-deployment verification and acceptance
 
@@ -167,8 +169,15 @@ run durations, censored runs, gaps and raw data. Compare the periods side by
 side, including differences in workload, coverage and restart timing; report
 the results as observations, not proof of cause or statistical equivalence.
 If the planned observation cannot be completed, mark comparison and deployment
-acceptance pending. Agree acceptance criteria with the operator before
-deployment rather than inventing a threshold after seeing the results.
+acceptance pending. Provisional deployment review criteria are watchdog
+state `NORMAL` throughout; at most 15 `NO_DATA` health messages and at most
+5% of health messages received; no continuous `NO_DATA` episode longer than
+three seconds; no unexpected recovery attempts, active motor controller
+errors, new CAN communication faults or current Pi undervoltage or
+throttling warnings; and no material increase in missing health messages.
+The baseline had zero estimated missing messages. Materiality remains an
+operator judgment; record gaps and uncertainty separately. Failed criteria
+or unexpected behavior require operator review, not automatic rollback.
 Do not investigate or correct `NO_DATA` during reconciliation, or change
 telemetry timeouts, CAN timing or recovery policy. A transient `NORMAL`
 observation does not resolve that separate issue.
