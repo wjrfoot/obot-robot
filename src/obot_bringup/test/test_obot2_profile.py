@@ -121,3 +121,22 @@ def test_robot_valve_configuration_and_client_launch():
     assert args['triangle_button'] == '-1'
     assert Path(args['config'].perform(LaunchContext())).name == (
         'valve_controller_obot2.yaml')
+
+
+def test_robot_service_profile_preserves_effective_overrides():
+    units = ROOT / 'systemd/obot2'
+    base = (units / 'obot.service').read_text()
+    assert 'Requires=can0.service' in base
+    assert 'After=network-online.target can0.service' in base
+    assert 'ROS_DOMAIN_ID=5' in base
+    assert 'obot2_base.launch.py' in base
+    assert 'ExecStartPre=/bin/sleep 15' in (
+        units / 'obot.service.d/override.conf').read_text()
+    assert 'file:///home/pi/cyclonedds_obot.xml' in (
+        units / 'obot.service.d/cyclonedds.conf').read_text()
+    clickdrive = (units / 'obot-clickdrive.service.d/override.conf').read_text()
+    assert 'ExecStart=\nExecStart=' in clickdrive
+    assert '-p cmd_topic:=/cmd_vel_nav -p max_viewer_linear_speed:=1.0' in (
+        clickdrive)
+    can = (units / 'can0.service').read_text()
+    assert 'can bitrate 1000000 restart-ms 100' in can

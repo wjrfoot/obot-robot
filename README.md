@@ -53,6 +53,20 @@ The OBot installation corrects the A2M12 launch filename supplied by the upstrea
 
 The modification is preserved in `patches/sllidar_a2m12_launch.patch`.
 
+### OBot-2 captured dependency baseline
+
+`obot2-external.repos` pins the external commits observed on pi-bot-2 on
+December 8, 2026. In a new, isolated workspace, obtain those revisions and
+apply `patches/ros_odrive_vel_ramp.patch` to `ros_odrive` and
+`patches/sllidar_a2m12_launch.patch` to `sllidar_ros2`. Check each patch before
+applying it and compare the resulting diffs to the captured snapshot. The
+separate `ros_odrive_jazzy.patch` is **not** present in that captured robot
+tree; do not apply it to the OBot-2 baseline without review.
+
+The manifest does not pin the operating system, ROS/system packages, firmware,
+or device configuration and is not by itself a complete reproducible image.
+Record and review those dependencies before deployment.
+
 ## CycloneDDS
 
 The active robot DDS configuration is machine-specific and is excluded from Git:
@@ -79,6 +93,56 @@ The robot uses `systemd/obot.service`, which invokes `service_scripts/start_obot
 The bringup launches:
 
     ros2 launch obot_bringup obot_control.launch.py
+
+### OBot-2 profile and deployment preparation
+
+The separate `obot2_base.launch.py` selects the captured OBot-2 cameras,
+LiDAR, valve server, mux, path recorder and controller calibration. The
+generic `obot_base.launch.py` retains its existing development defaults.
+The OBot-2 mux has no watchdog lock; the watchdog does not publish one.
+
+`systemd/obot2/` contains candidate robot-specific units and drop-ins based
+on the captured effective robot configuration. The bringup unit deliberately
+selects `obot2_base.launch.py` instead of the robot's old base launch; its
+intended launch graph and parameters must be verified before deployment.
+Use the existing `systemd/obot2-watchdog.service` for the watchdog; it
+matches the captured installed unit. These are reviewable source files, not
+instructions to replace the installed units. The DDS XML remains host-local.
+Compare current unit fragments, drop-ins and effective environment before
+any separately approved installation or restart.
+
+For an isolated build, create a fresh workspace and link the seven packages
+from this repository's `src/` into its `src/`; include `obot_valve_interfaces`
+only once. Import the pinned external repositories separately and apply only
+the OBot-2 patches described above. Source `/opt/ros/jazzy/setup.bash`, build
+with `colcon build --symlink-install`, then source that workspace's
+`install/setup.bash`. Rebuild all affected dependents when generated action
+or service definitions change, and verify client/server type support.
+Do not substitute these steps for the reviewed deployment and rollback plan.
+
+For example, after selecting a **new empty** workspace and setting `REPO` to
+the absolute path of this checkout:
+
+```sh
+mkdir -p "$WORKSPACE/src"
+for package in obot obot_bringup obot_description obot_msgs \
+  obot_valve_controller obot_valve_interfaces obot_watchdog; do
+  ln -s "$REPO/src/$package" "$WORKSPACE/src/$package"
+done
+git clone https://github.com/odriverobotics/ros_odrive.git "$WORKSPACE/src/ros_odrive"
+git -C "$WORKSPACE/src/ros_odrive" checkout --detach efe8f775f1c1ef1aec4dd23f6f8b2ccdd5239652
+git -C "$WORKSPACE/src/ros_odrive" apply --check "$REPO/patches/ros_odrive_vel_ramp.patch"
+git -C "$WORKSPACE/src/ros_odrive" apply "$REPO/patches/ros_odrive_vel_ramp.patch"
+git clone https://github.com/Slamtec/sllidar_ros2.git "$WORKSPACE/src/sllidar_ros2"
+git -C "$WORKSPACE/src/sllidar_ros2" checkout --detach 34300099fadfc772965962dec837bf436706188f
+git -C "$WORKSPACE/src/sllidar_ros2" apply --check "$REPO/patches/sllidar_a2m12_launch.patch"
+git -C "$WORKSPACE/src/sllidar_ros2" apply "$REPO/patches/sllidar_a2m12_launch.patch"
+```
+
+Inspect the resulting repository status and diff before building. The staged
+rename in the captured robot snapshot becomes an unstaged working-tree change
+with these commands; the source contents should match. Install missing
+dependencies only after reviewing their versions and provenance.
 
 ## Deferred Investigation: OBot-2 Startup Failure
 

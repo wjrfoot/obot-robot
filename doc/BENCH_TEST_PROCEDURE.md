@@ -134,7 +134,9 @@ Not performed by this procedure.
 After review and explicit deployment approval:
 
 - Rebuild and restart `obot2-watchdog.service` to load watchdog code and YAML.
-- If OBot-2's `obot.service` loads `twist_mux_obot2.yaml`, restart `obot.service` to load the removal of its obsolete watchdog input and lock.
+- Compare the installed mux and launch configuration with the approved
+  OBot-2 profile; restart `obot.service` only if a separately reviewed
+  deployment requires it.
 - Do not modify the operator joystick service or change other robot services as part of this watchdog update.
 - Verify the new diagnostic topics after restart.
 

@@ -83,7 +83,7 @@ Bus voltage is published independently for each controller. When voltage telemet
 These topics provide diagnostic information for monitoring tools and operator displays. They do not control robot motion.
 The watchdog deliberately does not publish `/watchdog_lock`. The current
 robot's OBot-2 `twist_mux` configuration also omits that lock. An older
-repository configuration still contains it; using that older fail-closed
+repository revision contained it; using that older fail-closed
 configuration with this watchdog would lock the mux because it receives no
 lock messages. Verify the actual installed configuration before changing it.
 
@@ -126,7 +126,9 @@ Passing tests do not validate hardware safety or the installed S1 firmware confi
 
 No deployment is performed by this repository change. After review and approval, rebuild on the robot and restart `obot2-watchdog.service` to load the new watchdog.
 
-If the OBot-2 bringup uses `twist_mux_obot2.yaml`, restart `obot.service` to load the removal of its obsolete watchdog velocity and lock entries.
+The reconciled OBot-2 mux matches the captured robot configuration. Verify
+the installed mux and launch configuration; do not restart `obot.service`
+unless a separately reviewed deployment requires it.
 
 Do not change the normal joystick/navigation routes. Verify actual CAN bitrate, node IDs, ODrive error bits, and recovery behavior on a controlled bench before enabling operation.
 
