@@ -1,21 +1,22 @@
 """ROS wrapper tests with mocked timers and CAN transport."""
 
+import math
 import os
 from types import SimpleNamespace
-
-import pytest
 
 os.environ['ROS_DOMAIN_ID'] = '97'
 os.environ['ROS_LOCALHOST_ONLY'] = '1'
 
-import rclpy  # noqa: E402
-from rclpy.parameter import Parameter  # noqa: E402
-
 from obot_watchdog import node as watchdog_node  # noqa: E402
-from obot_watchdog.core import Frame, NodeTel, Notify, CRITICAL  # noqa: E402
+from obot_watchdog.core import (  # noqa: E402
+    Config, Core, CRITICAL, Frame, NodeTel, Notify, Snapshot, State,
+)
 from obot_watchdog.node import (  # noqa: E402
     DIAGNOSTIC_STAGGER_S, DIAGNOSTIC_TIMER_PERIOD_S, Obot2Watchdog,
 )
+import pytest  # noqa: E402
+import rclpy  # noqa: E402
+from rclpy.parameter import Parameter  # noqa: E402
 
 
 @pytest.fixture(scope='module', autouse=True)
@@ -129,6 +130,112 @@ def test_configuration_preserves_polling_and_recovery_defaults(node):
     assert node.dry_run is False
     assert node.cfg.max_recoveries == 3
     assert node.cfg.retry_interval_s == 5.0
+
+
+def test_health_and_voltage_publication(node, monkeypatch):
+    clock = SimpleNamespace(monotonic=lambda: 10.0)
+    monkeypatch.setattr(watchdog_node, 'time', clock)
+    node.pub_state = Recorder()
+    node.pub_health = Recorder()
+    node.pub_voltage = {'left': Recorder(), 'right': Recorder()}
+    left = node.can.left
+    right = node.can.right
+    for tel in (left, right):
+        tel.hb_time = tel.ge_time = 9.5
+        tel.hb_state = watchdog_node.odrive_can.AXIS_STATE_CLOSED_LOOP
+    left.v, left.v_time = 18.5, 9.5
+    right.v, right.v_time = 19.0, 7.0
+    node.can.snapshot_nodes = lambda: (left, right, 'ERROR-ACTIVE', 9.5, 1)
+
+    node._publish_state()
+    assert node.pub_health.msgs[-1].data == 'NORMAL'
+    assert node.pub_voltage['left'].msgs[-1].data == pytest.approx(18.5)
+    assert math.isnan(node.pub_voltage['right'].msgs[-1].data)
+
+    right.ge_time = None
+    node._publish_state()
+    assert node.pub_health.msgs[-1].data == 'NO_DATA'
+    right.ge_time = 9.5
+    right.hb_error = 1
+    node._publish_state()
+    assert node.pub_health.msgs[-1].data == 'FAULT'
+    right.hb_error = 0
+    node.core._controllers['left'].phase = State.RECOVERING
+    node._publish_state()
+    assert node.pub_health.msgs[-1].data == 'RECOVERING'
+    node.core._controllers['left'].phase = State.PERSISTENT
+    node._publish_state()
+    assert node.pub_health.msgs[-1].data == 'FAULT'
+
+    node.core._controllers['left'].phase = State.NORMAL
+    node._publish_state()
+    assert node.pub_health.msgs[-1].data == 'NORMAL'
+
+
+@pytest.mark.parametrize('can_state', [
+    'ERROR-WARNING',
+    'ERROR-PASSIVE',
+    'BUS-OFF',
+])
+def test_can_communication_loss_reports_no_data(
+        node, monkeypatch, can_state):
+    clock = SimpleNamespace(monotonic=lambda: 10.0)
+    monkeypatch.setattr(watchdog_node, 'time', clock)
+
+    node.pub_state = Recorder()
+    node.pub_health = Recorder()
+    node.pub_voltage = {'left': Recorder(), 'right': Recorder()}
+
+    left = node.can.left
+    right = node.can.right
+
+    for tel in (left, right):
+        tel.hb_time = tel.ge_time = 9.5
+        tel.hb_state = watchdog_node.odrive_can.AXIS_STATE_CLOSED_LOOP
+
+    node.can.snapshot_nodes = lambda: (
+        left, right, can_state, 9.5, 1)
+
+    node._publish_state()
+
+    assert node.pub_health.msgs[-1].data == 'NO_DATA'
+
+
+def test_health_returns_to_normal_after_interrupted_recovery(node, monkeypatch):
+    clock = SimpleNamespace(now=0.1)
+    monkeypatch.setattr(watchdog_node, 'time',
+                        SimpleNamespace(monotonic=lambda: clock.now))
+    node.core = Core(Config(), now0=0.0)
+    node.pub_state = Recorder()
+    node.pub_health = Recorder()
+    node.pub_voltage = {'left': Recorder(), 'right': Recorder()}
+    left, right = node.can.left, node.can.right
+    for tel in (left, right):
+        tel.hb_time = tel.ge_time = clock.now
+        tel.hb_state = 1
+    snapshot = Snapshot(left, right, 'ERROR-ACTIVE', clock.now)
+    node.core.tick(clock.now, snapshot)
+    node.can.snapshot_nodes = lambda: (
+        left, right, snapshot.can_state, snapshot.can_time, 0)
+    node._publish_state()
+    assert node.pub_state.msgs[-1].data == 'RECOVERING'
+    assert node.pub_health.msgs[-1].data == 'RECOVERING'
+
+    clock.now = 0.7
+    snapshot.can_state, snapshot.can_time = 'ERROR-WARNING', clock.now
+    node.core.tick(clock.now, snapshot)
+    node._publish_state()
+    assert node.pub_health.msgs[-1].data == 'NO_DATA'
+
+    clock.now = 1.0
+    snapshot.can_state, snapshot.can_time = 'ERROR-ACTIVE', clock.now
+    for tel in (left, right):
+        tel.hb_time = tel.ge_time = clock.now
+        tel.hb_state = watchdog_node.odrive_can.AXIS_STATE_CLOSED_LOOP
+    node.core.tick(clock.now, snapshot)
+    node._publish_state()
+    assert node.pub_state.msgs[-1].data == 'NORMAL'
+    assert node.pub_health.msgs[-1].data == 'NORMAL'
 
 
 def test_watchdog_has_no_joystick_or_velocity_interfaces(node):
