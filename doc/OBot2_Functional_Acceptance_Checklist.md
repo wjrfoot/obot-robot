@@ -1,10 +1,16 @@
 # OBot-2 operator functional acceptance checklist
 
-Status: **not yet performed**. The human operator performs all motion and
-valve tests and records results. Copilot may collect passive telemetry and
-journal evidence only; it must not command motion, actuate the valve, change
-parameters or initiate rollback. The operator separately decides whether to
-accept deployment after reviewing the results.
+Status: **operator acceptance recorded December 8, 2026** for continued
+development and supervised operation. The operator reported manual driving,
+click-to-drive, spacebar stop and spray valve operation appeared to work
+properly, with no apparent regressions. Individual substeps, timings and
+telemetry were not supplied. The remaining checklist items below were not
+separately confirmed as tested; unchecked boxes do not assert that they
+failed or definitely were not exercised.
+
+The human operator performs all motion and valve tests. Copilot may collect
+passive telemetry and journal evidence only; it must not command motion,
+actuate the valve, change parameters or initiate rollback.
 
 ## Before testing
 

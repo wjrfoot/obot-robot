@@ -3,8 +3,8 @@
 Starting point: `reconcile/obot2-deployment` at
 `ae1c73c59a892137cf905f6c238dc690ff8093ba`. The robot snapshot was copied by
 the operator to ros-24 and its checksums and manifest hash verified. This is
-the implementation plan, not an assertion that deployment or restoration has
-been performed.
+the original implementation plan; subsequent results and acceptance are
+recorded below.
 
 Goal: reproduce the deployed robot from version-controlled sources and
 explicit robot-specific configuration without changing behavior or operational
@@ -179,3 +179,23 @@ candidate build/test or monitor processes remained on the final check. The
 original workspace and service configuration were not switched. Further
 checks and separate approval are required before any switch; see the
 [Gate 3 proposal](OBot2_Gate3_Deployment_Proposal.md).
+
+## Final deployment acceptance, December 8
+
+After separately authorized deployment and accepted Gate 4 passive
+verification, the operator reported that manual driving, click-to-drive,
+spacebar stop and spray valve operation appeared to operate properly, with
+no apparent regressions. The operator accepted the candidate as the new
+OBot-2 operational baseline for continued development and supervised
+operation. The reported scope does not establish that all checklist items or
+individual substeps were tested; see the
+[deployment results](OBot2_Deployment_Results_2026-12-08.md) and
+[functional acceptance checklist](OBot2_Functional_Acceptance_Checklist.md).
+
+The candidate workspace remains selected through reversible service
+drop-ins. The original workspace, deployment backups and separately
+authorized rollback capability are to be preserved. Intermittent `NO_DATA`,
+the isolated controller overrun, historical Pi power flags, differing
+compiled binary hashes and incomplete ODrive firmware/configuration
+provenance remain recorded observations; acceptance does not resolve them.
+The reconciliation and deployment assignment is complete.

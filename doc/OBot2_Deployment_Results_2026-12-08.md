@@ -1,10 +1,23 @@
 # OBot-2 deployment results: December 8, 2026
 
-Status: **Gate 4 passive verification accepted by the operator; functional
-testing and final deployment acceptance pending.** The
-[functional acceptance checklist](OBot2_Functional_Acceptance_Checklist.md)
-is for the human operator. No motion or valve testing has been performed as
-part of this deployment.
+Status: **The operator accepted the candidate as the OBot-2 operational
+baseline for continued development and supervised operation on December 8,
+2026**, following Gate 4 passive verification and human-operated functional
+testing. See the [functional acceptance checklist](OBot2_Functional_Acceptance_Checklist.md)
+for the reported test scope and items not confirmed as tested.
+
+## Operator functional results and acceptance
+
+The operator reported that manual driving, click-to-drive, spacebar stop and
+spray valve operation appeared to work properly, with no apparent regressions.
+These are operator-reported results; individual test times, detailed
+observations and passive telemetry during functional testing were not supplied.
+The report does not establish that every substep or other checklist item was
+tested. In particular, camera/LiDAR display and orientation, individual
+joystick and viewer directional behaviors, navigation/mux takeover, odometry
+and path functions, individual valve modes and cancellation, and E-stop
+behavior were not separately confirmed by the report. Spacebar stop should not
+be treated as an E-stop test.
 
 ## Switch and startup
 
@@ -79,6 +92,7 @@ journal evidence is retained on ros-24 in
 `gate4-deployment-result-20261208.txt`. The original workspace remains
 available for separately authorized rollback. The verified switch-specific
 backup is at `/home/pi/obot2-switch-rjuYoW3f` and its off-host copy at
-`/home/ros/obot-deployment-backups/obot2-switch-rjuYoW3f`; the broader
-deployment backup and service restore test are also retained on both hosts.
-No automatic rollback is authorized.
+`/home/ros/obot-deployment-backups/obot2-switch-rjuYoW3f`. The broader
+deployment backup is retained on both hosts; the service
+configuration restore test was performed in safe staging on ros-24. No
+automatic rollback is authorized.

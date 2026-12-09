@@ -195,7 +195,7 @@ The December 8 passive results are recorded in
 [OBot2_Deployment_Results_2026-12-08.md](OBot2_Deployment_Results_2026-12-08.md).
 The human-operated
 [functional acceptance checklist](OBot2_Functional_Acceptance_Checklist.md)
-remains pending.
+records the reported test scope and operator acceptance.
 
 ## Gate 5: rollback if required
 
