@@ -10,6 +10,17 @@ Battery/BMS behavior, brake-resistor configuration, wiring, and controller limit
 
 Battery depletion or an abrupt battery-protection shutdown can also interrupt the Raspberry Pi and motor-controller power. Such an event should be investigated separately from an ordinary recoverable motor fault.
 
+## Undervoltage under load and battery depletion
+
+Earlier field testing encountered undervoltage faults when physical
+obstructions loaded the robot. Undervoltage was intentionally included in the
+recovery mask for these events. A transient load-induced voltage drop is
+different from sustained undervoltage caused by battery depletion, but the
+current watchdog does not distinguish their causes. It does not assess battery
+state or use a voltage threshold to decide whether to recover. Investigate
+recurring faults and the battery, BMS, wiring, and mechanical load; a
+successful recovery does not establish that the cause is resolved.
+
 ## OBot-2 watchdog behavior
 
 The watchdog monitors the left S1 at CAN node ID 61 and right S1 at ID 62 on `can0` at 1 Mbps.
@@ -20,7 +31,11 @@ For each controller, the watchdog records heartbeat errors, `Get_Error` active e
 
 Fault events are logged and published on `/obot/watchdog_event` for the existing laptop popup notifier.
 
-Automatic recovery is enabled but bounded. Only `DC_BUS_OVER_VOLTAGE` is eligible for automatic error clearing; other active error bits are reported without issuing `Clear_Errors`.
+Automatic recovery is enabled but bounded. The OBot-2 configuration's mask
+is `134218496` (`0x08000300`), allowing `DC_BUS_OVER_VOLTAGE` (`0x100`),
+`DC_BUS_UNDER_VOLTAGE` (`0x200`), and `BRAKE_RESISTOR_DISARMED`
+(`0x08000000`). Active error bits outside the mask prevent automatic error
+clearing. The node's default without the YAML parameter is `256` (`0x100`).
 
 The recovery sequence is:
 

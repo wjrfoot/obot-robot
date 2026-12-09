@@ -14,7 +14,19 @@ It records controller ID, heartbeat/error details, disarm reason, axis state, bu
 
 Automatic recovery is enabled (`dry_run: false`) and bounded to three attempts per fault episode, with a five-second retry interval and a three-second verification timeout.
 
-Only `DC_BUS_OVER_VOLTAGE` (`0x100`) is eligible for error clearing. Other active S1 errors are reported and are not automatically cleared.
+The OBot-2 configuration's recoverable mask is `134218496` (`0x08000300`):
+`DC_BUS_OVER_VOLTAGE` (`0x100`), `DC_BUS_UNDER_VOLTAGE` (`0x200`), and
+`BRAKE_RESISTOR_DISARMED` (`0x08000000`). Active error bits outside the mask
+prevent automatic clearing.
+
+Undervoltage was intentionally included after field testing observed faults
+when the robot encountered physical obstructions. A transient voltage drop
+under load and sustained undervoltage from a depleted battery have different
+causes, but the watchdog does **not** distinguish them: it uses the reported
+error bits, not a voltage threshold or battery-state assessment, to decide
+eligibility. A successful recovery does not establish that the cause is
+resolved; investigate recurring faults and the battery, BMS, wiring, and
+mechanical load as appropriate.
 
 For an eligible fault the watchdog sends `Clear_Errors`, waits the configured command gap, requests `CLOSED_LOOP_CONTROL` (state 8), and requires fresh heartbeat and `Get_Error` data showing state 8 and no active/disarm errors. Healthy controllers are not sent state-changing commands.
 
@@ -85,12 +97,15 @@ Important values:
 |---|---:|
 | `monitor_interval` | `1.0` s |
 | `get_error_miss_limit` | `5` |
-| `recoverable_error_mask` | `256` (`DC_BUS_OVER_VOLTAGE`) |
+| `recoverable_error_mask` | `134218496` (`0x08000300`; the three errors listed above) |
 | `max_recoveries` | `3` |
 | `retry_interval_s` | `5.0` s |
 | `dry_run` | `false` |
 
 Fault records are appended to `/home/pi/obot_logs/obot2_watchdog_faults.jsonl`.
+
+These are values from the OBot-2 YAML configuration. If the mask parameter is
+not supplied, the node's code default is `256` (`DC_BUS_OVER_VOLTAGE`).
 
 ROS notifications retain the `/obot/watchdog_event` topic and tagged `[INFO]`, `[WARNING]`, or `[CRITICAL]` messages consumed by `obot-watchdog-notify` on the operator laptop.
 

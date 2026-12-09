@@ -73,3 +73,35 @@ The patched watchdog core, node, CAN protocol helper, watchdog configuration, an
 ## Deployed watchdog identification
 
 The robot's deployed `src/obot_watchdog/obot_watchdog/core.py` SHA-256 was `7d9d5527a347ebf35c84c52bd838fc5a7c193661db7fcd8c38b548fe5e15e5b8`. This matches that file in laptop commit `aa2cf9319994286d0325cf9e255f63eae294fa2d` (the robot checkout itself remained on `main` with local modifications).
+
+## Reconciliation preparation, December 8, 2026
+
+The robot checkout remained at `0c7ae0b366ee0633c35e31ceb371172e4d7fc274`
+with local changes; the laptop branch was at
+`00ea8e1ed948e55886ead8c3443365bd790a54eb` before the documentation
+corrections in this working tree. The original comparison above remains a
+historical inventory, not a current deployment manifest.
+
+A private snapshot was created on pi-bot-2 at
+`/home/pi/obot-deployment-backups/reconciliation-20261208-ZSRzA5`. It
+includes the robot repository and Git metadata, workspace source links and
+external repositories, the separate valve-interface source, the effective
+bringup/watchdog/ClickDrive/CAN unit files and drop-ins, machine-local DDS
+configuration, and selected installed and generated interface and ODrive build
+artifacts. `inventory.txt` records repository statuses, service definitions,
+service states, and CAN interface statistics. The archives were listed
+successfully and their SHA-256 checksums verified.
+
+The snapshot is on the robot, not an independent off-host backup. Installed
+artifacts can contain absolute symlinks, and the snapshot is neither a complete
+workspace backup nor proof of the binaries loaded by a running process.
+Verify restore procedures, dependency provenance, generated type support and
+effective configuration before treating it as a reproducible deployment.
+No reconciliation, rebuild, service restart or deployment was performed.
+
+The operator confirmed that the watchdog mask `134218496` (`0x08000300`)
+intentionally includes undervoltage because field testing observed such faults
+when the robot encountered obstructions. The watchdog does not distinguish
+transient load-induced undervoltage from sustained battery depletion. The
+mask itself was not changed; see the watchdog README and configuration
+comments for the corrected description.

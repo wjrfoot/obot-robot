@@ -28,7 +28,16 @@ Confirm the tests cover:
 
 Inspect the configured command values and limits in `src/obot_watchdog/config/obot2_watchdog.yaml`.
 
-Recovery is enabled in the current configuration, but only the configured recoverable error mask (`0x100`, `DC_BUS_OVER_VOLTAGE`) is automatically cleared. Confirm that the installed ODrive S1 firmware uses the expected error-bit definitions before deployment.
+Recovery is enabled in the OBot-2 configuration. Its recoverable mask is
+`134218496` (`0x08000300`): `DC_BUS_OVER_VOLTAGE` (`0x100`),
+`DC_BUS_UNDER_VOLTAGE` (`0x200`), and `BRAKE_RESISTOR_DISARMED`
+(`0x08000000`). Active error bits outside the mask prevent automatic
+clearing. Undervoltage is intentionally included following field faults when
+the robot encountered obstructions. The watchdog does not distinguish a
+transient load-induced voltage drop from sustained battery depletion; both
+require appropriate investigation, and a successful recovery does not prove
+the cause is resolved. Confirm the live parameter and the installed ODrive S1
+firmware's error-bit definitions before deployment.
 
 ## 2. Communication and routing configuration
 

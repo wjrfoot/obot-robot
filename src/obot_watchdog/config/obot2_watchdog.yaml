@@ -20,9 +20,11 @@ obot2_watchdog:
 
     dry_run: false
 
-    # Recoverable: DC_BUS_OVER_VOLTAGE (0x100) and
-    # BRAKE_RESISTOR_DISARMED (0x08000000).
-    # DC_BUS_UNDER_VOLTAGE (0x200) remains excluded.
+    # Recoverable: DC_BUS_OVER_VOLTAGE (0x100),
+    # DC_BUS_UNDER_VOLTAGE (0x200), and BRAKE_RESISTOR_DISARMED
+    # (0x08000000). Undervoltage is included because load-induced faults
+    # occurred during field testing; sustained battery depletion also needs
+    # investigation and is not distinguished by the watchdog.
     recoverable_error_mask: 134218496
 
     fault_log_path: /home/pi/obot_logs/obot2_watchdog_faults.jsonl
