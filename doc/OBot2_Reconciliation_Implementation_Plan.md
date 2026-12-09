@@ -1,0 +1,50 @@
+# OBot-2 reconciled baseline: implementation plan
+
+Starting point: `reconcile/obot2-deployment` at
+`ae1c73c59a892137cf905f6c238dc690ff8093ba`. The robot snapshot was copied by
+the operator to ros-24 and its checksums and manifest hash verified. This is
+the implementation plan, not an assertion that deployment or restoration has
+been performed.
+
+Goal: reproduce the deployed robot from version-controlled sources and
+explicit robot-specific configuration without changing behavior or operational
+parameters. The laptop branch is not assumed authoritative over tested robot
+behavior. Compare the snapshot and current effective deployment before any
+implementation; identify drift and preserve local changes. Keep OBot-1 and
+development/simulation behavior intact.
+
+## Proposed file-level work
+
+| Area and files | Proposed reconciliation | Verification and constraints |
+|---|---|---|
+| Bringup: `src/obot_bringup/launch/obot_base.launch.py`, `obot_cameras.launch.py`, `obot_lidar.launch.py`, `src/obot_bringup/config/path_recorder.yaml`, `src/obot_bringup/package.xml` | Integrate the robot's base launch behavior as an explicit OBot-2 profile: state publisher, controllers, camera and LiDAR includes, OBot-2 mux, valve server and path recorder. Retain the development/OBot-1 selection separately; reconcile package dependencies without guessing license metadata. | Compare resolved launch graph, arguments, topics, remappings and parameter files against the deployed robot. Confirm camera and LiDAR launch files and external dependencies match the deployed versions; do not change defaults for other robots. |
+| Mux: `src/obot_bringup/config/twist_mux_obot2.yaml`, `twist_mux.yaml`, launch selection | Make the OBot-2 profile match the robot: joystick `/cmd_vel_teleop` priority 100, test `/cmd_vel_test` priority 90, navigation `/cmd_vel_nav` priority 10, each timeout 0.5 s; no watchdog input or lock. Preserve the generic mux separately. | Compare the entire effective robot YAML, not only these entries, and verify output remapping. The watchdog does not publish `/watchdog_lock`; adding the laptop's fail-closed lock would block motion. No interlock redesign is included. |
+| Calibration: `src/obot_description/config/obot_controllers.yaml`, base launch and potentially a separate OBot-2 controller YAML | Preserve deployed separation `0.486`, radius `0.0854`, separation multiplier `0.961`, and left/right radius multipliers `-1.0`/`1.0`, along with the remaining robot controller parameters. Separate robot-specific calibration from any generic defaults as needed. | Compare every effective controller parameter and URDF to the snapshot; confirm OBot-1 behavior is unchanged. No recalibration or tuning. |
+| Valve: `src/obot_valve_controller/config/valve_controller.yaml`, `launch/valve_server.launch.py`, `launch/ps4_valve_client.launch.py`, `obot_valve_controller/ps4_valve_client.py`, server/client modules and tests | Preserve the robot server configuration: circle 4 s, square 2 s, triangle 0 s, GPIO `/dev/gpiochip4` pin 22, active-high, and triangle button `-1`. Retain the tested server and existing client behavior; do not enable a new mode or duration behavior as a consequence of reconciliation. | Compare all parameters and client launch defaults. The robot's checkout client and laptop client differ and the inspected deployment did not establish that the PS4 client was running. Retain both changes as candidates until compatibility and intended robot behavior are reviewed; do not silently select the laptop defaults. |
+| Interface: `src/obot_valve_interfaces/action/SprayValve.action`, `msg/ValveCompletion.msg`, `CMakeLists.txt`, `package.xml`; `src/obot_msgs/srv/ClickDrive.srv` | Use the newer `duration_sec` action definition already in the robot's separate workspace source and installed share as the tracked authority. Compare all interface package files and the ClickDrive service with the deployed sources and generated outputs. | Remove the duplicate authoritative source only as part of an approved deployment. Verify generated C/C++/Python type support and action/service compatibility for every client and server; a matching text definition alone is insufficient. |
+| Units: `systemd/obot.service`, `systemd/obot2-watchdog.service`, `systemd/obot-clickdrive.service`; proposed tracked drop-in templates and CAN unit | Version a reviewable representation of the effective robot units and drop-ins captured in `inventory.txt`, including `can0.service` dependencies, bringup 15 s delay, ROS domain 5, CycloneDDS path, and ClickDrive `max_viewer_linear_speed:=1.0`. Preserve the watchdog's effective unit and ordering. Represent machine-specific paths/DDS separately rather than copying the robot's host file into Git. | Compare `systemctl cat` and `systemctl show` against captured effective units, including all overrides, environment, dependencies and start commands. Preserve the deployed CAN unit's bitrate and restart settings exactly; do not deploy, reload or restart units during implementation. |
+| External repositories: `patches/ros_odrive_vel_ramp.patch`, `patches/ros_odrive_jazzy.patch`, `patches/sllidar_a2m12_launch.patch`, `README.md`; proposed pinned dependency manifest | Pin robot `ros_odrive` at `efe8f775f1c1ef1aec4dd23f6f8b2ccdd5239652` with its local velocity-ramp modification; pin `sllidar_ros2` at `34300099fadfc772965962dec837bf436706188f` with its staged launch rename. Existing ramp and rename patches describe those changes; verify application and resulting source trees in disposable clones. Check whether the Jazzy patch applies to this exact upstream revision before declaring it required. | Compare commits, dirty and staged diffs, full source trees and built plugin provenance to the snapshot. Do not alter the robot's external repositories or infer that source proves the running binary. Pin other dependencies only after their provenance is established. |
+| Workspace/build: `README.md`, package manifests, proposed deployment manifest/instructions | Define the six `obot-robot/src` package links currently in `~/obot_ws/src` (`obot`, `obot_bringup`, `obot_description`, `obot_msgs`, `obot_valve_controller`, `obot_watchdog`), plus the two external repositories. Replace the separately sourced `obot_valve_interfaces` with the reconciled tracked package only in a future controlled deployment, avoiding duplicate ROS package discovery. Record ROS Jazzy, dependency versions, build order and installed artifacts. | In a clean isolated workspace, build interfaces before their dependent valve/motion packages and rebuild all affected dependents when interface definitions change; derive the complete package selection and dependency graph rather than assuming a partial build is sufficient. Verify install/symlink targets, package resolution and type support. No robot build is authorized now. |
+| Watchdog and documentation: `src/obot_watchdog/`, `doc/` | Preserve the deployed corrected core, YAML mask `134218496`, limits, timing and mux independence; retain the broader laptop tests and corrected policy documentation. | Compare source/configuration and installed effective parameters. Intermittent left `Get_Error`/`NO_DATA` remains a separate unresolved issue; do not adjust timeouts, CAN timing or recovery policy. |
+
+## Sequencing and acceptance gates
+
+1. Inspect the verified off-host snapshot in an isolated directory. Record any
+   missing provenance identified by the restoration instructions; do not
+   change the robot.
+2. Implement the proposed file-level baseline in the reconciliation branch
+   only after review. Keep changes grouped and inspectable; do not import
+   backup files, machine secrets or unrelated untracked work.
+3. Compare the resulting OBot-2 configuration and dependency patches against
+   captured robot sources and effective unit definitions. Run targeted tests
+   followed by applicable package suites and an isolated clean workspace build.
+   Confirm OBot-1/development profiles and generated interfaces separately.
+4. Prepare an exact deployment manifest, dependency and version inventory,
+   backups, rollback plan and source/install hash checks. Resolve differences
+   and obtain operator approval before any robot build, configuration change,
+   service reload/restart or physical test. Verify stationary/E-stop conditions
+   as appropriate; no intentional fault or motion is authorized by this plan.
+5. After any separately authorized deployment, compare effective parameters,
+   units, controller/CAN health, bus voltage, watchdog diagnostics, interfaces,
+   camera/LiDAR and valve availability. Treat intermittent `NO_DATA` as an
+   independent open issue rather than evidence of acceptance.
